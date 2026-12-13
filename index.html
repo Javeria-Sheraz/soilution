@@ -157,12 +157,12 @@ function t(k){return TXT[lang][k]}
 function isBad(v){return v===null||v===undefined||v===""||isNaN(parseFloat(v))||parseFloat(v)<0}
 function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
-  function zoneOf(m,z){
+function zoneOf(m,z){
   z=String(z||"").trim().toUpperCase();
   if(COLORS[z]) return z;
-  if(m<34) return "DRY";
-  if(m<75) return "MODERATE";
-  if(m<=95) return "HEALTHY";
+  if(m<=30) return "DRY";
+  if(m<60) return "MODERATE";
+  if(m<=85) return "HEALTHY";
   return "WET";
 }
 function zlabel(n){return lang==="en"?"ZONE "+n:t("zone")+" "+n}
