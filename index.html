@@ -114,12 +114,12 @@ button.lang:focus-visible{outline:2px solid #fff;outline-offset:2px}
 (function(){
 "use strict";
 var MOIST_PINS = [33,34,35], FLOW_PIN = 27;
-var COLORS = {DRY:"#f59e0b", MODERATE:"#22a45d", WET:"#2fb3a8"};
+var COLORS = {DRY:"#f59e0b", MODERATE:"#22a45d", HEALTHY:"#16a34a", WET:"#2fb3a8"};
 var NOSIG = "#9aa9a0";
 var TXT = {
  en:{title:"Soilution — Farm Health Overview",map:"Farm Map & Health Gauge",water:"Water & Leak Tracker",
   flow:"Flow rate",loc:"Field: UET, Lahore",chartCap:"Flow history: each bar is one reading (last 24)",
-  past:"Earlier",now:"Now",zone:"ZONE",DRY:"DRY",MODERATE:"MODERATE",WET:"WET",NOSIG:"NO SIGNAL",
+  past:"Earlier",now:"Now",zone:"ZONE",DRY:"DRY",MODERATE:"MODERATE",HEALTHY:"HEALTHY",WET:"WET",NOSIG:"NO SIGNAL",
   optimal:"Optimal",
   okT:"All zones healthy",okB:"No zone is too dry or too wet.",
     dryT:"Zone {n} is too dry",dryB:"Go to ZONE {n} and check the drip line.",
@@ -134,7 +134,7 @@ var TXT = {
   peak:"peak {v} L/min"},
  ur:{title:"سولوشن — فارم کی صحت کا جائزہ",map:"فارم کا نقشہ اور صحت",water:"پانی اور رساؤ کی نگرانی",
   flow:"بہاؤ کی شرح",loc:"فیلڈ: یو ای ٹی، لاہور",chartCap:"بہاؤ کی تاریخ: ہر لکیر ایک ریڈنگ ہے (آخری 24)",
-  past:"پہلے",now:"اب",zone:"زون",DRY:"خشک",MODERATE:"درمیانی",WET:"گیلی",NOSIG:"سگنل نہیں",
+  past:"پہلے",now:"اب",zone:"زون",DRY:"خشک",MODERATE:"درمیانی",HEALTHY:"صحت مند",WET:"گیلی",NOSIG:"سگنل نہیں",
   optimal:"بہترین",
   okT:"تمام زونز ٹھیک ہیں",okB:"کوئی زون بہت خشک یا بہت گیلا نہیں۔",
     dryT:"زون {n} بہت خشک ہے",dryB:"زون {n} پر جائیں اور ڈرپ لائن چیک کریں۔",
@@ -157,10 +157,13 @@ function t(k){return TXT[lang][k]}
 function isBad(v){return v===null||v===undefined||v===""||isNaN(parseFloat(v))||parseFloat(v)<0}
 function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
-function zoneOf(m,z){
+  function zoneOf(m,z){
   z=String(z||"").trim().toUpperCase();
   if(COLORS[z]) return z;
-  return m<34?"DRY":(m<67?"MODERATE":"WET");
+  if(m<34) return "DRY";
+  if(m<75) return "MODERATE";
+  if(m<=95) return "HEALTHY";
+  return "WET";
 }
 function zlabel(n){return lang==="en"?"ZONE "+n:t("zone")+" "+n}
 function ring(pct,color,size,r,sw){
