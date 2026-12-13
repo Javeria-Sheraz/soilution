@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Soilution — Farm Health Overview</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --card:#f5f9f0; --ink:#14301e; --mute:#5f7566; --line:#cfe0c3;
+  --green:#14532d; --green-d:#0f3f22; --green-l:#e1eed6;
+  --dry:#f59e0b; --mod:#22a45d; --wet:#06b6d4; --alert:#e8771a; --fault:#c62828;
+  --soil:#e6efe0;
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,"Noto Nastaliq Urdu","Noto Sans Arabic",system-ui,sans-serif;font-size:15px;line-height:1.4}
+.app{max-width:1000px;margin:0 auto;padding:10px}
+header{background:var(--green);color:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:1.05rem;font-weight:700;flex:1}
+.logo{width:28px;height:28px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.18)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9be3b3}
+.dot.demo{background:var(--dry)}
+button.lang{font:inherit;font-size:.8rem;color:var(--green);background:#fff;border:0;border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:600}
+button.lang:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#banner{margin:10px 0;border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;color:#fff;background:var(--green)}
+#banner.warn{background:var(--alert)}
+#banner svg{width:28px;height:28px;flex:none}
+#banner b{display:block;font-size:1rem}
+#banner span{font-size:.9rem}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.card h2{font-size:.95rem;font-weight:700;margin-bottom:10px;color:var(--green-d)}
+.span2{grid-column:1/-1}
+.fieldwrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.health{position:relative;width:110px;height:110px;flex:none}
+.health .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big strong{font-size:1.6rem;line-height:1}
+.healthcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.hlbl{font-weight:700;font-size:.95rem;color:var(--green-d)}
+.hlbl.warn{color:#c2570c}
+#field{flex:1;min-width:260px;width:100%;height:auto;border-radius:12px}
+.flowhero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.flowhero strong{font-size:2.4rem;line-height:1;color:var(--green-d)}
+.flowhero em{font-style:normal;font-size:.95rem;color:var(--mute);margin-inline-start:4px}
+.badge{padding:3px 12px;border-radius:99px;font-size:.78rem;font-weight:700;color:#fff;background:var(--mute)}
+.badge.on{background:var(--mod)} .badge.low{background:var(--alert)}
+.sub{font-size:.78rem;color:var(--mute);margin-bottom:4px}
+#chart{width:100%;height:90px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.axis{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mute);margin-top:3px}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.zone{display:flex;gap:12px;align-items:center;border-radius:14px;padding:12px;background:#fff;border:1px solid var(--line);border-inline-start:6px solid var(--c,var(--line))}
+.zone .g{position:relative;width:74px;height:74px;flex:none}
+.zone .g span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700}
+.zone h3{font-size:.9rem}
+.tag{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:99px;font-size:.75rem;font-weight:700;color:#fff;background:var(--c,var(--mute))}
+#sensors{border-radius:14px;padding:10px 16px;font-size:.88rem;font-weight:600;background:var(--green-l);color:var(--green-d)}
+#sensors.bad{background:#fdecea;color:var(--fault)}
+#sensors div+div{margin-top:3px}
+.loc{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--green-d);font-weight:600;padding:6px 0 2px}
+.loc svg{width:20px;height:20px}
+.ring-bg{stroke:var(--green-l)}
+@media (max-width:720px){.grid{grid-template-columns:1fr}.zones{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6c9-2 16 2 16 10 0 6-4 10-10 10C6 20 2 14 4 6z" fill="#b9f5cd"/><path d="M28 8c-1 8-6 12-12 12 0-7 5-12 12-12z" fill="#fff"/></svg>
+    <h1 data-t="title">Soilution — Farm Health Overview</h1>
+    <span class="pill"><i class="dot" id="dot"></i><span id="conn">Live</span></span>
+    <button class="lang" id="langBtn" type="button">اردو</button>
+  </header>
+
+  <div id="banner" role="status">
+    <svg id="bIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    <div><b id="bTitle"></b><span id="bText"></span></div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2 data-t="map">Farm Map & Health Gauge</h2>
+      <div class="fieldwrap">
+        <div class="healthcol"><div class="health">
+          <svg viewBox="0 0 100 100" width="110" height="110"><circle class="ring-bg" cx="50" cy="50" r="40" fill="none" stroke-width="10"/><circle id="hRing" cx="50" cy="50" r="40" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 251.3" transform="rotate(-90 50 50)" style="transition:stroke-dasharray .6s"/></svg>
+          <div class="big"><strong id="hVal">–</strong></div>
+        </div><div class="hlbl" id="hLbl">Optimal</div></div>
+        <svg id="field" viewBox="0 0 480 260" role="img" aria-label="Field map with three zones"></svg>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="water">Water & Leak Tracker</h2>
+      <div class="sub" data-t="flow">Flow rate</div>
+      <div class="flowhero">
+        <div><strong id="flowV">0.00</strong><em>L/min</em></div>
+        <span class="badge" id="flowBadge"></span>
+      </div>
+      <div class="sub" data-t="chartCap">Flow history: each bar is one reading (last 24)</div>
+      <svg id="chart" viewBox="0 0 240 90" preserveAspectRatio="none"></svg>
+      <div class="axis"><span data-t="past">Earlier</span><span id="peak"></span><span data-t="now">Now</span></div>
+    </section>
+
+    <section class="span2 zones" id="zones"></section>
+  </div>
+
+  <div id="sensors" class="span2" style="margin-top:10px"></div>
+  <div class="loc"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-t="loc">Field: UET, Lahore</span></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var MOIST_PINS = [33,34,35], FLOW_PIN = 27;
+var COLORS = {DRY:"#f59e0b", MODERATE:"#22a45d", WET:"#2fb3a8"};
+var NOSIG = "#9aa9a0";
+var TXT = {
+ en:{title:"Soilution — Farm Health Overview",map:"Farm Map & Health Gauge",water:"Water & Leak Tracker",
+  flow:"Flow rate",loc:"Field: UET, Lahore",chartCap:"Flow history: each bar is one reading (last 24)",
+  past:"Earlier",now:"Now",zone:"ZONE",DRY:"DRY",MODERATE:"MODERATE",WET:"WET",NOSIG:"NO SIGNAL",
+  optimal:"Optimal",
+  okT:"All zones healthy",okB:"No zone is too dry or too wet.",
+    dryT:"Zone {n} is too dry",dryB:"Go to ZONE {n} and check the drip line.",
+  wetT:"Zone {n} has too much water",wetB:"Go to ZONE {n} and close the valve or check drainage.",
+  multiT:"Attention needed: {list}",multiB:"Go to {visit}.",
+  tooDry:"too dry",tooWet:"too much water",
+  blkB:" Flow also dropped suddenly: clean the filter.",
+  flowing:"Flowing",noflow:"No flow",lowflow:"Flow dropped",
+  live:"Live",offline:"Offline",needs:"Needs attention",
+  sensOk:"All sensors connected",
+  sensBad:"Sensor on pin {p} disconnected",
+  peak:"peak {v} L/min"},
+ ur:{title:"سولوشن — فارم کی صحت کا جائزہ",map:"فارم کا نقشہ اور صحت",water:"پانی اور رساؤ کی نگرانی",
+  flow:"بہاؤ کی شرح",loc:"فیلڈ: یو ای ٹی، لاہور",chartCap:"بہاؤ کی تاریخ: ہر لکیر ایک ریڈنگ ہے (آخری 24)",
+  past:"پہلے",now:"اب",zone:"زون",DRY:"خشک",MODERATE:"درمیانی",WET:"گیلی",NOSIG:"سگنل نہیں",
+  optimal:"بہترین",
+  okT:"تمام زونز ٹھیک ہیں",okB:"کوئی زون بہت خشک یا بہت گیلا نہیں۔",
+    dryT:"زون {n} بہت خشک ہے",dryB:"زون {n} پر جائیں اور ڈرپ لائن چیک کریں۔",
+  wetT:"زون {n} میں پانی زیادہ ہے",wetB:"زون {n} پر جائیں اور والو بند کریں یا نکاسی چیک کریں۔",
+  multiT:"توجہ درکار ہے: {list}",multiB:"ان زونز پر جائیں: {visit}۔",
+  tooDry:"بہت خشک",tooWet:"پانی زیادہ",
+  blkB:" بہاؤ بھی اچانک کم ہوا: فلٹر صاف کریں۔",
+  flowing:"پانی بہہ رہا ہے",noflow:"بہاؤ نہیں",lowflow:"بہاؤ کم ہوا",
+  live:"لائیو",offline:"آف لائن",needs:"توجہ درکار ہے",
+  sensOk:"تمام سینسر جڑے ہوئے ہیں",
+  sensBad:"پن {p} پر سینسر منقطع ہے",
+  peak:"زیادہ سے زیادہ {v} لیٹر/منٹ"}
+};
+var lang="en", online=false, gotData=true;
+var vals=[0,"DRY",0,"DRY",0,"DRY",0,0];
+var hist=[];
+
+function $(id){return document.getElementById(id)}
+function t(k){return TXT[lang][k]}
+function isBad(v){return v===null||v===undefined||v===""||isNaN(parseFloat(v))||parseFloat(v)<0}
+function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
+function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+function zoneOf(m,z){
+  z=String(z||"").trim().toUpperCase();
+  if(COLORS[z]) return z;
+  return m<34?"DRY":(m<67?"MODERATE":"WET");
+}
+function zlabel(n){return lang==="en"?"ZONE "+n:t("zone")+" "+n}
+function ring(pct,color,size,r,sw){
+  var c=2*Math.PI*r,d=c*clamp(pct,0,100)/100;
+  return '<svg viewBox="0 0 100 100" width="'+size+'" height="'+size+'"><circle class="ring-bg" cx="50" cy="50" r="'+r+'" fill="none" stroke-width="'+sw+'"/><circle cx="50" cy="50" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-dasharray="'+d+' '+c+'" transform="rotate(-90 50 50)"/></svg>';
+}
+
+function render(){
+  var idx=[0,2,4], zi=[1,3,5], i;
+  var fault=[false,false,false], flowFault=false;
+  if(gotData){
+    for(i=0;i<3;i++) fault[i]=isBad(vals[idx[i]]);
+    flowFault=isBad(vals[6]);
+  }
+  var m=[],z=[];
+  for(i=0;i<3;i++){
+    m[i]=fault[i]?0:clamp(num(vals[idx[i]]),0,100);
+    z[i]=fault[i]?"NOSIG":zoneOf(m[i],vals[zi[i]]);
+  }
+  var flow=flowFault?0:Math.max(0,num(vals[6]));
+  var live=[];for(i=0;i<3;i++) if(!fault[i]) live.push(m[i]);
+  var avg=live.length?Math.round(live.reduce(function(a,b){return a+b},0)/live.length):0;
+
+  // health gauge
+  var anyDry=z.indexOf("DRY")>-1, anyWet=z.indexOf("WET")>-1;
+  var hc=(anyDry||anyWet)?"#e8771a":"#14532d", C=2*Math.PI*40;
+  $("hRing").setAttribute("stroke",hc);
+  $("hRing").setAttribute("stroke-dasharray",(C*avg/100)+" "+C);
+  $("hVal").textContent=live.length?avg+"%":"–";
+  $("hLbl").textContent=(anyDry||anyWet)?t("needs"):t("optimal");
+  $("hLbl").className="hlbl"+((anyDry||anyWet)?" warn":"");
+
+  // field map: patchwork farm parcels like the slide mock-up
+  function J(a,b){return ((a*37+b*91)%7-3)*0.9}
+  var pal=["#cfe3b8","#d9ebc5","#c3dba8","#e1efd0","#b9d49c"], gx, gy;
+  var s='<defs><clipPath id="mc"><rect width="480" height="260" rx="12"/></clipPath></defs><g clip-path="url(#mc)">';
+  s+='<rect width="480" height="260" fill="#dcebc8"/>';
+  for(gy=0;gy<9;gy++) for(gx=0;gx<14;gx++){
+    var x0=-10+gx*38,y0=-6+gy*31,w=35,h=28;
+    s+='<polygon points="'+(x0+J(gx,gy))+','+(y0+J(gy,gx))+' '+(x0+w+J(gx+1,gy))+','+(y0+J(gx,gy+1))+' '+(x0+w+J(gx+1,gy+1))+','+(y0+h+J(gy+1,gx+1))+' '+(x0+J(gx,gy+1))+','+(y0+h+J(gx+1,gy))+'" fill="'+pal[(gx*7+gy*13+gx*gy)%5]+'" stroke="#f4f9ec" stroke-width="1.5"/>';
+  }
+  s+='<path d="M-10 200C110 160 230 226 490 128" fill="none" stroke="#fbfdf6" stroke-width="5" stroke-linecap="round"/>';
+  s+='<path d="M300 -10L352 270" fill="none" stroke="#fbfdf6" stroke-width="4" stroke-linecap="round"/>';
+  s+='<path d="M388 8c26-10 66-4 84 8 10 12-6 26-36 28-30 2-54-10-52-24 0-6 0-9 4-12z" fill="#a9d4ea"/>';
+  for(i=0;i<3;i++){
+    var col=z[i]==="NOSIG"?NOSIG:COLORS[z[i]], zx=24+i*152, zy=50, W=128, H=150, cw=(W-8)/3, ch=(H-8)/3, r, c;
+    s+='<rect x="'+(zx-3)+'" y="'+(zy-3)+'" width="'+(W+6)+'" height="'+(H+6)+'" rx="8" fill="#eaf3dc"/>';
+    for(r=0;r<3;r++) for(c=0;c<3;c++){
+      var px=zx+c*(cw+4), py=zy+r*(ch+4), op=.5+((r*3+c)%3)*.1;
+      s+='<polygon points="'+(px+J(c,r))+','+(py+J(r,c))+' '+(px+cw+J(c+1,r))+','+(py+J(c,r+1))+' '+(px+cw+J(c+1,r+1))+','+(py+ch+J(r+1,c+1))+' '+(px+J(c,r+1))+','+(py+ch+J(c+1,r))+'" fill="'+col+'" fill-opacity="'+op+'" stroke="#f4f9ec" stroke-width="1.5"/>';
+    }
+    s+='<rect x="'+(zx-3)+'" y="'+(zy-3)+'" width="'+(W+6)+'" height="'+(H+6)+'" rx="8" fill="none" stroke="#14532d" stroke-width="2.5"/>';
+    var cx=zx+W/2;
+    s+='<path d="M'+cx+' 112c-14-16-20-24-20-33a20 20 0 0 1 40 0c0 9-6 17-20 33z" fill="'+(z[i]==="NOSIG"?"#6b7c72":"#14532d")+'" stroke="#fff" stroke-width="2"/>';
+    s+='<circle cx="'+cx+'" cy="79" r="7.5" fill="#fff"/>';
+    s+='<rect x="'+(cx-50)+'" y="122" width="100" height="40" rx="10" fill="#fff" fill-opacity=".95"/>';
+    s+='<text x="'+cx+'" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">'+zlabel(i+1)+'</text>';
+    s+='<text x="'+cx+'" y="153" text-anchor="middle" font-size="10.5" font-weight="700" fill="'+(z[i]==="DRY"?"#c2570c":(z[i]==="NOSIG"?"#6b7c72":"#14532d"))+'">'+(fault[i]?"—":Math.round(m[i])+"%")+' · '+t(z[i])+'</text>';
+  }
+  s+='</g>';
+  $("field").innerHTML=s;
+
+  // zone cards
+  var h="";
+  for(i=0;i<3;i++){
+    var cc=z[i]==="NOSIG"?NOSIG:COLORS[z[i]];
+    h+='<div class="zone" style="--c:'+cc+'"><div class="g">'+ring(m[i],cc,74,40,11)+'</div><div><h3>'+zlabel(i+1)+'</h3><span class="tag">'+t(z[i])+'</span></div></div>';
+  }
+  $("zones").innerHTML=h;
+
+  // flow + bottle
+  $("flowV").textContent=flow.toFixed(2);
+  var peak=Math.max.apply(null,hist.slice(-7,-1).concat([0]));
+  var dropped=peak>0.4&&flow>0&&flow<peak*0.3;
+  var fb=$("flowBadge");
+  fb.className="badge "+(dropped?"low":(flow>0.05?"on":""));
+  fb.textContent=flowFault?"—":(dropped?t("lowflow"):(flow>0.05?t("flowing"):t("noflow")));
+  var max=Math.max.apply(null,hist.concat([0.5])), cs="", bw=240/24;
+  hist.forEach(function(v,k){
+    var hh=Math.max(2,v/max*84), xx=(24-hist.length+k)*bw+1;
+    cs+='<rect x="'+xx+'" y="'+(90-hh)+'" width="'+(bw-2)+'" height="'+hh+'" rx="2" fill="#14532d" opacity="'+(0.35+0.65*(k+1)/hist.length)+'"/>';
+  });
+  $("chart").innerHTML=cs;
+  $("peak").textContent=hist.length?t("peak").replace("{v}",max.toFixed(1)):"";
+
+  // top alert: zones too dry / too wet
+  var issues=[];
+  for(i=0;i<3;i++){ if(z[i]==="DRY") issues.push({n:i+1,k:"dry"}); else if(z[i]==="WET") issues.push({n:i+1,k:"wet"}); }
+  var b=$("banner"),title,text,warn=true;
+  if(issues.length===1){
+    var is=issues[0]; title=t(is.k+"T").replace("{n}",is.n); text=t(is.k+"B").replace(/\{n\}/g,is.n);
+  } else if(issues.length>1){
+    var list=issues.map(function(o){return zlabel(o.n)+" ("+t(o.k==="dry"?"tooDry":"tooWet")+")"});
+    title=t("multiT").replace("{list}",issues.map(function(o){return zlabel(o.n)}).join(", "));
+    text=t("multiB").replace("{visit}",list.join(lang==="ur"?"، ":", "));
+  } else {title=t("okT");text=t("okB");warn=false}
+  if(warn&&dropped) text+=t("blkB");
+  b.className=warn?"warn":"";
+  $("bTitle").textContent=title; $("bText").textContent=text;
+  $("bIcon").innerHTML=warn?'<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>':'<path d="M20 6 9 17l-5-5"/>';
+
+  // sensor status line (bottom)
+  var lines=[];
+  for(i=0;i<3;i++) if(fault[i]) lines.push(t("sensBad").replace("{p}",MOIST_PINS[i]));
+  if(flowFault) lines.push(t("sensBad").replace("{p}",FLOW_PIN));
+  var sb=$("sensors");
+  if(lines.length){sb.className="bad span2";sb.innerHTML=lines.map(function(l){return "<div>⚠ "+l+"</div>"}).join("")}
+  else{sb.className="span2";sb.textContent=t("sensOk")}
+}
+
+function applyLang(){
+  document.documentElement.lang=lang==="ur"?"ur":"en";
+  document.body.dir=lang==="ur"?"rtl":"ltr";
+  document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t(e.getAttribute("data-t"))});
+  $("langBtn").textContent=lang==="en"?"اردو":"English";
+  $("conn").textContent=online?t("live"):t("offline");
+  render();
+}
+
+function pushValues(arr){
+  if(!arr) return;
+  var any=false;
+  for(var i=0;i<8;i++){
+    if(arr[i]!==undefined){vals[i]=arr[i]; if(arr[i]!==null&&arr[i]!=="") any=true}
+  }
+  if(any) gotData=true;
+  if(gotData&&!isBad(vals[6])){hist.push(num(vals[6])); if(hist.length>24) hist.shift()}
+  render();
+}
+
+var TOKEN="2MpC7IrWJqpPQEwmhlPORDHyS4Ece54L", inflight=false;
+function setOnline(ok){
+  online=ok;
+  $("dot").className="dot"+(ok?"":" demo");
+  $("conn").textContent=ok?t("live"):t("offline");
+}
+function poll(){
+  if(inflight) return;
+  inflight=true;
+  fetch("https://sgp1.blynk.cloud/external/api/getAll?token="+TOKEN+"&_t="+Date.now(),{cache:"no-store"})
+    .then(function(r){if(!r.ok) throw new Error("HTTP "+r.status); return r.json()})
+    .then(function(d){
+      setOnline(true);
+      pushValues([Number(d.v0??0), d.v1??"DRY", Number(d.v2??0), d.v3??"DRY", Number(d.v4??0), d.v5??"DRY", Number(d.v6??0), Number(d.v7??0)]);
+    })
+    .catch(function(){setOnline(false)})
+    .then(function(){inflight=false});
+}
+
+$("langBtn").addEventListener("click",function(){lang=lang==="en"?"ur":"en";applyLang()});
+applyLang();
+setOnline(false);
+poll();
+setInterval(poll,1500);
+})();
+</script>
+</body>
+</html>
