@@ -126,6 +126,9 @@ var TXT = {
   wetT:"Zone {n} has too much water",wetB:"Go to ZONE {n} and close the valve or check drainage.",
   multiT:"Attention needed: {list}",multiB:"Go to {visit}.",
   tooDry:"too dry",tooWet:"too much water",
+  imbalanceT:"Uneven moisture: {diff}% difference across zones",
+  imbalanceB:"Check drip valves — {lowZ} ({lowV}%) is drier than {highZ} ({highV}%).",
+  imbalanceNote:" Also uneven across zones ({diff}% gap).",
   blkB:" Flow also dropped suddenly: clean the filter.",
   flowing:"Flowing",noflow:"No flow",lowflow:"Flow dropped",
   live:"Live",offline:"Offline",needs:"Needs attention",
@@ -141,6 +144,9 @@ var TXT = {
   wetT:"زون {n} میں پانی زیادہ ہے",wetB:"زون {n} پر جائیں اور والو بند کریں یا نکاسی چیک کریں۔",
   multiT:"توجہ درکار ہے: {list}",multiB:"ان زونز پر جائیں: {visit}۔",
   tooDry:"بہت خشک",tooWet:"پانی زیادہ",
+  imbalanceT:"نمی میں فرق: زونز کے درمیان {diff}% فرق ہے",
+  imbalanceB:"ڈرپ والوز چیک کریں — {lowZ} ({lowV}%)، {highZ} ({highV}%) سے زیادہ خشک ہے۔",
+  imbalanceNote:" زونز کے درمیان نمی میں {diff}% فرق بھی ہے۔",
   blkB:" بہاؤ بھی اچانک کم ہوا: فلٹر صاف کریں۔",
   flowing:"پانی بہہ رہا ہے",noflow:"بہاؤ نہیں",lowflow:"بہاؤ کم ہوا",
   live:"لائیو",offline:"آف لائن",needs:"توجہ درکار ہے",
@@ -184,6 +190,16 @@ function render(){
   var flow=flowFault?0:Math.max(0,num(vals[6]));
   var live=[];for(i=0;i<3;i++) if(!fault[i]) live.push(m[i]);
   var avg=live.length?Math.round(live.reduce(function(a,b){return a+b},0)/live.length):0;
+
+  // spread between connected zones only (unplugged sensors are ignored)
+  var lowIdx=-1,highIdx=-1,minM=Infinity,maxM=-Infinity;
+  for(i=0;i<3;i++){
+    if(fault[i]) continue;
+    if(m[i]<minM){minM=m[i];lowIdx=i}
+    if(m[i]>maxM){maxM=m[i];highIdx=i}
+  }
+  var diff=Math.round(maxM-minM);
+  var hasImbalance=(live.length>=2&&(maxM-minM)>10);
 
   // health gauge: based only on the average moisture
   var hc,hl,hw=false,C=2*Math.PI*40;
@@ -259,7 +275,11 @@ function render(){
     var list=issues.map(function(o){return zlabel(o.n)+" ("+t(o.k==="dry"?"tooDry":"tooWet")+")"});
     title=t("multiT").replace("{list}",issues.map(function(o){return zlabel(o.n)}).join(", "));
     text=t("multiB").replace("{visit}",list.join(lang==="ur"?"، ":", "));
+  } else if(hasImbalance){
+    title=t("imbalanceT").replace("{diff}",diff);
+    text=t("imbalanceB").replace("{lowZ}",zlabel(lowIdx+1)).replace("{lowV}",Math.round(minM)).replace("{highZ}",zlabel(highIdx+1)).replace("{highV}",Math.round(maxM));
   } else {title=t("okT");text=t("okB");warn=false}
+  if(issues.length>0&&hasImbalance) text+=t("imbalanceNote").replace("{diff}",diff);
   if(warn&&dropped) text+=t("blkB");
   b.className=warn?"warn":"";
   $("bTitle").textContent=title; $("bText").textContent=text;
